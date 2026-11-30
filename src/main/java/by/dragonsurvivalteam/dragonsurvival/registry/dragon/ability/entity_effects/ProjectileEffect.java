@@ -1,5 +1,6 @@
 package by.dragonsurvivalteam.dragonsurvival.registry.dragon.ability.entity_effects;
 
+import by.dragonsurvivalteam.dragonsurvival.DragonSurvival;
 import by.dragonsurvivalteam.dragonsurvival.common.codecs.TargetDirection;
 import by.dragonsurvivalteam.dragonsurvival.common.entity.projectiles.GenericArrowEntity;
 import by.dragonsurvivalteam.dragonsurvival.common.entity.projectiles.GenericBallEntity;
@@ -31,9 +32,12 @@ import net.minecraft.world.item.enchantment.LevelBasedValue;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import java.util.function.BiConsumer;
 
 public record ProjectileEffect(
@@ -44,6 +48,9 @@ public record ProjectileEffect(
         LevelBasedValue projectileSpread,
         LevelBasedValue speed
 ) implements AbilityEntityEffect {
+    private static final Set<Holder<ProjectileData>> REPORTED_MISSING_PROJECTILES =
+            Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+
     @Translation(comments = "§6■ Projectile type:§r %s")
     private static final String ABILITY_PROJECTILE_TYPE = Translation.Type.GUI.wrap("projectile.type");
 
@@ -81,8 +88,8 @@ public record ProjectileEffect(
         // It doesn't make sense to spawn the projectile at the entity position and then make it move towards said entity
         boolean useEntityPosition = targetDirection.direction().left().orElse(null) != TargetDirection.Type.TOWARDS_ENTITY;
 
-        projectileData.ifPresent(projectileData -> {
-            Either<ProjectileData.GenericBallData, ProjectileData.GenericArrowData> specificData = projectileData.value().typeData();
+        boundProjectileData(ability).ifPresent(dataDefinition -> {
+            Either<ProjectileData.GenericBallData, ProjectileData.GenericArrowData> specificData = dataDefinition.typeData();
 
             specificData.ifLeft(data -> {
                 Vec3 launchPosition;
@@ -101,7 +108,7 @@ public record ProjectileEffect(
                 }
 
                 for (int count = 0; count < amount; count++) {
-                    GenericBallEntity projectile = new GenericBallEntity(projectileData.value().generalData(), data, ability.level(), launchPosition, dragon.level());
+                    GenericBallEntity projectile = new GenericBallEntity(dataDefinition.generalData(), data, ability.level(), launchPosition, dragon.level());
                     projectile.setOwner(target);
                     projectile.accelerationPower = 0;
 
@@ -118,7 +125,7 @@ public record ProjectileEffect(
                 }
 
                 for (int count = 0; count < amount; count++) {
-                    GenericArrowEntity arrow = new GenericArrowEntity(projectileData.value().generalData(), data, ability.level(), launchPosition, dragon.level());
+                    GenericArrowEntity arrow = new GenericArrowEntity(dataDefinition.generalData(), data, ability.level(), launchPosition, dragon.level());
                     arrow.setOwner(target);
                     arrow.pickup = AbstractArrow.Pickup.DISALLOWED;
 
@@ -164,6 +171,19 @@ public record ProjectileEffect(
         });
     }
 
+    private Optional<ProjectileData> boundProjectileData(final DragonAbilityInstance ability) {
+        return projectileData.flatMap(holder -> {
+            if (holder.isBound()) {
+                return Optional.of(holder.value());
+            }
+            if (REPORTED_MISSING_PROJECTILES.add(holder)) {
+                DragonSurvival.LOGGER.error("Ability '{}' references missing projectile data '{}'. Skipping this projectile.",
+                        ability.ability().getRegisteredName(), holder.getRegisteredName());
+            }
+            return Optional.empty();
+        });
+    }
+
     private BiConsumer<Projectile, Float> getShootLogic(final ServerPlayer dragon, final Entity entity, float speed) {
         BiConsumer<Projectile, Float> shootLogic;
 
@@ -186,29 +206,29 @@ public record ProjectileEffect(
     public List<MutableComponent> getDescription(final Player dragon, final DragonAbilityInstance ability) {
         List<MutableComponent> components = new ArrayList<>();
 
-        projectileData.ifPresent(projectileData -> {
-            for (ProjectileEntityEffect entityHitEffect : projectileData.value().generalData().entityHitEffects()) {
+        boundProjectileData(ability).ifPresent(dataDefinition -> {
+            for (ProjectileEntityEffect entityHitEffect : dataDefinition.generalData().entityHitEffects()) {
                 List<MutableComponent> effectComponents = entityHitEffect.getDescription(dragon, ability.level());
                 components.addAll(effectComponents);
             }
 
-            for (ProjectileBlockEffect blockHitEffect : projectileData.value().generalData().blockHitEffects()) {
+            for (ProjectileBlockEffect blockHitEffect : dataDefinition.generalData().blockHitEffects()) {
                 List<MutableComponent> effectComponents = blockHitEffect.getDescription(dragon, ability.level());
                 components.addAll(effectComponents);
             }
 
-            for (ProjectileTargeting tickingEffect : projectileData.value().generalData().tickingEffects()) {
+            for (ProjectileTargeting tickingEffect : dataDefinition.generalData().tickingEffects()) {
                 List<MutableComponent> effectComponents = tickingEffect.getAllEffectDescriptions(dragon, ability.level());
                 components.addAll(effectComponents);
             }
 
-            for (ProjectileTargeting commonEffect : projectileData.value().generalData().commonHitEffects()) {
+            for (ProjectileTargeting commonEffect : dataDefinition.generalData().commonHitEffects()) {
                 List<MutableComponent> effectComponents = commonEffect.getAllEffectDescriptions(dragon, ability.level());
                 components.addAll(effectComponents);
             }
 
-            if (projectileData.value().typeData().left().isPresent()) {
-                for (ProjectileTargeting onDestroyEffect : projectileData.value().typeData().left().get().onDestroyEffects()) {
+            if (dataDefinition.typeData().left().isPresent()) {
+                for (ProjectileTargeting onDestroyEffect : dataDefinition.typeData().left().get().onDestroyEffects()) {
                     List<MutableComponent> effectComponents = onDestroyEffect.getAllEffectDescriptions(dragon, ability.level());
                     components.addAll(effectComponents);
                 }
