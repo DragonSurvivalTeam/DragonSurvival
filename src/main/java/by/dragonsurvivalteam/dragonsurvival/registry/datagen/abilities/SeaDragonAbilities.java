@@ -60,7 +60,6 @@ import by.dragonsurvivalteam.dragonsurvival.registry.dragon.ability.upgrade.Cond
 import by.dragonsurvivalteam.dragonsurvival.registry.dragon.ability.upgrade.DragonGrowthUpgrade;
 import by.dragonsurvivalteam.dragonsurvival.registry.dragon.ability.upgrade.ExperienceLevelUpgrade;
 import by.dragonsurvivalteam.dragonsurvival.registry.dragon.ability.upgrade.ExperiencePointsUpgrade;
-import by.dragonsurvivalteam.dragonsurvival.registry.projectile.ProjectileData;
 import by.dragonsurvivalteam.dragonsurvival.registry.projectile.Projectiles;
 import by.dragonsurvivalteam.dragonsurvival.util.Functions;
 import net.minecraft.ChatFormatting;
@@ -235,7 +234,7 @@ public class SeaDragonAbilities {
                 List.of(new ActionContainer(new SelfTarget(AbilityTargeting.entity(
                         Condition.thisEntity(EntityCondition.isLiving()).build(),
                         List.of(new ProjectileEffect(
-                                Optional.of(context.lookup(ProjectileData.REGISTRY).getOrThrow(Projectiles.BALL_LIGHTNING)),
+                                Optional.of(Projectiles.BALL_LIGHTNING),
                                 Optional.empty(),
                                 TargetDirection.lookingAt(),
                                 LevelBasedValue.constant(1),

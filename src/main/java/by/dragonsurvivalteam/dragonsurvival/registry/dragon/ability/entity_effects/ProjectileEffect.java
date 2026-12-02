@@ -21,6 +21,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -31,24 +32,22 @@ import net.minecraft.world.item.enchantment.LevelBasedValue;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 
 public record ProjectileEffect(
-        Optional<Holder<ProjectileData>> projectileData,
+        Optional<ResourceKey<ProjectileData>> projectileData,
         Optional<Holder<EntityType<?>>> projectileType,
         TargetDirection targetDirection,
         LevelBasedValue numberOfProjectiles,
         LevelBasedValue projectileSpread,
         LevelBasedValue speed
 ) implements AbilityEntityEffect {
-    private static final Set<Holder<ProjectileData>> REPORTED_MISSING_PROJECTILES =
-            Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+    private static final Set<ResourceKey<ProjectileData>> REPORTED_MISSING_PROJECTILES = ConcurrentHashMap.newKeySet();
 
     @Translation(comments = "§6■ Projectile type:§r %s")
     private static final String ABILITY_PROJECTILE_TYPE = Translation.Type.GUI.wrap("projectile.type");
@@ -64,7 +63,8 @@ public record ProjectileEffect(
 
     public static final MapCodec<ProjectileEffect> CODEC = RecordCodecBuilder./* Need to specify otherwise the IDE can't handle validate */<ProjectileEffect>mapCodec(instance -> instance.group(
             // Since both are registry references we can't use either since it will just crash after trying the first codec, saying registry entry does not exist
-            ProjectileData.CODEC.optionalFieldOf("projectile_data").forGetter(ProjectileEffect::projectileData),
+            // Resource Key is being used to avoid crashing when a non-existing projectile is defined (an error will be logged instead)
+            ResourceKey.codec(ProjectileData.REGISTRY).optionalFieldOf("projectile_data").forGetter(ProjectileEffect::projectileData),
             BuiltInRegistries.ENTITY_TYPE.holderByNameCodec().optionalFieldOf("projectile_type").forGetter(ProjectileEffect::projectileType),
             TargetDirection.CODEC.fieldOf("target_direction").forGetter(ProjectileEffect::targetDirection),
             LevelBasedValue.CODEC.fieldOf("number_of_projectiles").forGetter(ProjectileEffect::numberOfProjectiles),
@@ -87,7 +87,7 @@ public record ProjectileEffect(
         // It doesn't make sense to spawn the projectile at the entity position and then make it move towards said entity
         boolean useEntityPosition = targetDirection.direction().left().orElse(null) != TargetDirection.Type.TOWARDS_ENTITY;
 
-        boundProjectileData(ability).ifPresent(dataDefinition -> {
+        boundProjectileData(dragon, ability).ifPresent(dataDefinition -> {
             Either<ProjectileData.GenericBallData, ProjectileData.GenericArrowData> specificData = dataDefinition.typeData();
 
             specificData.ifLeft(data -> {
@@ -170,16 +170,16 @@ public record ProjectileEffect(
         });
     }
 
-    private Optional<ProjectileData> boundProjectileData(final DragonAbilityInstance ability) {
-        return projectileData.flatMap(holder -> {
-            if (holder.isBound()) {
-                return Optional.of(holder.value());
-            }
-            if (REPORTED_MISSING_PROJECTILES.add(holder)) {
+    private Optional<ProjectileData> boundProjectileData(final Entity dragon, final DragonAbilityInstance ability) {
+        return projectileData.flatMap(key -> {
+            Optional<ProjectileData> data = dragon.registryAccess().registry(ProjectileData.REGISTRY).flatMap(registry -> registry.getOptional(key));
+
+            if (data.isEmpty() && REPORTED_MISSING_PROJECTILES.add(key)) {
                 DragonSurvival.LOGGER.error("Ability '{}' references missing projectile data '{}'. Skipping this projectile.",
-                        ability.ability().getRegisteredName(), holder.getRegisteredName());
+                        ability.ability().getRegisteredName(), key.location());
             }
-            return Optional.empty();
+
+            return data;
         });
     }
 
@@ -205,7 +205,7 @@ public record ProjectileEffect(
     public List<MutableComponent> getDescription(final Player dragon, final DragonAbilityInstance ability) {
         List<MutableComponent> components = new ArrayList<>();
 
-        boundProjectileData(ability).ifPresent(dataDefinition -> {
+        boundProjectileData(dragon, ability).ifPresent(dataDefinition -> {
             for (ProjectileEntityEffect entityHitEffect : dataDefinition.generalData().entityHitEffects()) {
                 List<MutableComponent> effectComponents = entityHitEffect.getDescription(dragon, ability.level());
                 components.addAll(effectComponents);

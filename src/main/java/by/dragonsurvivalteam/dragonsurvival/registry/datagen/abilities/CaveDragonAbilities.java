@@ -61,7 +61,6 @@ import by.dragonsurvivalteam.dragonsurvival.registry.dragon.ability.upgrade.Cond
 import by.dragonsurvivalteam.dragonsurvival.registry.dragon.ability.upgrade.DragonGrowthUpgrade;
 import by.dragonsurvivalteam.dragonsurvival.registry.dragon.ability.upgrade.ExperienceLevelUpgrade;
 import by.dragonsurvivalteam.dragonsurvival.registry.dragon.ability.upgrade.ExperiencePointsUpgrade;
-import by.dragonsurvivalteam.dragonsurvival.registry.projectile.ProjectileData;
 import by.dragonsurvivalteam.dragonsurvival.registry.projectile.Projectiles;
 import by.dragonsurvivalteam.dragonsurvival.util.Functions;
 import net.minecraft.core.HolderSet;
@@ -298,7 +297,7 @@ public class CaveDragonAbilities {
                 List.of(new ActionContainer(new SelfTarget(AbilityTargeting.entity(
                         Condition.thisEntity(EntityCondition.isLiving()).build(),
                         List.of(new ProjectileEffect(
-                                Optional.of(context.lookup(ProjectileData.REGISTRY).getOrThrow(Projectiles.FIREBALL)),
+                                Optional.of(Projectiles.FIREBALL),
                                 Optional.empty(),
                                 TargetDirection.lookingAt(),
                                 LevelBasedValue.constant(1),

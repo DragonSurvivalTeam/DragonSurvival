@@ -60,7 +60,6 @@ import by.dragonsurvivalteam.dragonsurvival.registry.dragon.ability.upgrade.Cond
 import by.dragonsurvivalteam.dragonsurvival.registry.dragon.ability.upgrade.DragonGrowthUpgrade;
 import by.dragonsurvivalteam.dragonsurvival.registry.dragon.ability.upgrade.ExperienceLevelUpgrade;
 import by.dragonsurvivalteam.dragonsurvival.registry.dragon.ability.upgrade.ExperiencePointsUpgrade;
-import by.dragonsurvivalteam.dragonsurvival.registry.projectile.ProjectileData;
 import by.dragonsurvivalteam.dragonsurvival.registry.projectile.Projectiles;
 import by.dragonsurvivalteam.dragonsurvival.util.Functions;
 import net.minecraft.core.HolderSet;
@@ -287,7 +286,7 @@ public class ForestDragonAbilities {
                 List.of(new ActionContainer(new SelfTarget(AbilityTargeting.entity(
                         Condition.thisEntity(EntityCondition.isLiving()).build(),
                         List.of(new ProjectileEffect(
-                                Optional.of(context.lookup(ProjectileData.REGISTRY).getOrThrow(Projectiles.SPIKE)),
+                                Optional.of(Projectiles.SPIKE),
                                 Optional.empty(),
                                 TargetDirection.lookingAt(),
                                 LevelBasedValue.perLevel(1),
