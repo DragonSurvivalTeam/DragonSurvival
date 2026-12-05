@@ -11,6 +11,7 @@ import by.dragonsurvivalteam.dragonsurvival.common.capability.DragonStateHandler
 import by.dragonsurvivalteam.dragonsurvival.common.capability.DragonStateProvider;
 import by.dragonsurvivalteam.dragonsurvival.common.codecs.StageResources;
 import by.dragonsurvivalteam.dragonsurvival.common.entity.DragonEntity;
+import by.dragonsurvivalteam.dragonsurvival.mixins.client.GeoModelAccessor;
 import by.dragonsurvivalteam.dragonsurvival.registry.attachments.HunterData;
 import by.dragonsurvivalteam.dragonsurvival.registry.attachments.MovementData;
 import by.dragonsurvivalteam.dragonsurvival.registry.datagen.Translation;
@@ -25,6 +26,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.common.ForgeMod;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
+import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.core.molang.MolangParser;
 import software.bernie.geckolib.core.molang.MolangQueries;
 import software.bernie.geckolib.model.GeoModel;
@@ -59,6 +61,23 @@ public class DragonModel extends GeoModel<DragonEntity> {
 
     public DragonModel() {
         REQUIRED_MOLANG_QUERIES.forEach(MolangParser.INSTANCE::getVariable);
+    }
+
+    @Override
+    public void handleAnimations(final DragonEntity dragon, long instanceId, final AnimationState<DragonEntity> animationState) {
+        if (!dragon.isInInventory) {
+            super.handleAnimations(dragon, instanceId, animationState);
+            return;
+        }
+
+        // Inventory and world renders can share a tick but need different head poses.
+        GeoModelAccessor accessor = (GeoModelAccessor) this;
+        accessor.dragonSurvival$setLastRenderedInstance(Long.MIN_VALUE);
+        try {
+            super.handleAnimations(dragon, instanceId, animationState);
+        } finally {
+            accessor.dragonSurvival$setLastRenderedInstance(Long.MIN_VALUE);
+        }
     }
 
     @Override

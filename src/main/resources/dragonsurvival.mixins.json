@@ -89,6 +89,7 @@
     "client.GuiGraphicsAccess",
     "client.GuiMixin",
     "client.HumanoidArmorLayerMixin",
+    "client.GeoModelAccessor",
     "client.InventoryScreenMixin",
     "client.ItemBlockRenderTypesMixin",
     "client.ItemInHandRendererMixin",
