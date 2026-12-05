@@ -11769,7 +11769,7 @@
 						"vector": [0, 0, 0]
 					},
 					"position": {
-						"vector": ["easeOutSine", "easeOutSine", "easeOutSine"]
+						"vector": [0, 0, 0]
 					}
 				},
 				"MagicCirclePart2M": {
@@ -11777,7 +11777,7 @@
 						"vector": [0, 0, 0]
 					},
 					"position": {
-						"vector": ["easeOutSine", "easeOutSine", "easeOutSine"]
+						"vector": [0, 0, 0]
 					}
 				},
 				"MagicCirclePart3M": {
@@ -11785,31 +11785,31 @@
 						"vector": [0, 0, 0]
 					},
 					"position": {
-						"vector": ["easeOutSine", "easeOutSine", "easeOutSine"]
+						"vector": [0, 0, 0]
 					}
 				},
 				"MagicCirclePart4M": {
 					"rotation": {
-						"vector": ["easeOutSine", "easeOutSine", "easeOutSine"]
+						"vector": [0, 0, 0]
 					},
 					"position": {
-						"vector": ["easeOutSine", "easeOutSine", "easeOutSine"]
+						"vector": [0, 0, 0]
 					}
 				},
 				"MagicCirclePart5M": {
 					"rotation": {
-						"vector": ["easeOutSine", "easeOutSine", "easeOutSine"]
+						"vector": [0, 0, 0]
 					},
 					"position": {
-						"vector": ["easeOutSine", "easeOutSine", "easeOutSine"]
+						"vector": [0, 0, 0]
 					}
 				},
 				"MagicCirclePart6M": {
 					"rotation": {
-						"vector": ["easeOutSine", "easeOutSine", "easeOutSine"]
+						"vector": [0, 0, 0]
 					},
 					"position": {
-						"vector": ["easeOutSine", "easeOutSine", "easeOutSine"]
+						"vector": [0, 0, 0]
 					}
 				},
 				"MagicCirclePart7M": {
@@ -11817,7 +11817,7 @@
 						"vector": [0, 0, 0]
 					},
 					"position": {
-						"vector": ["easeOutSine", "easeOutSine", "easeOutSine"]
+						"vector": [0, 0, 0]
 					}
 				},
 				"MagicCirclePart8M": {
@@ -11825,7 +11825,7 @@
 						"vector": [0, 0, 0]
 					},
 					"position": {
-						"vector": ["easeOutSine", "easeOutSine", "easeOutSine"]
+						"vector": [0, 0, 0]
 					}
 				},
 				"MolangHandlerFrontLegRightLower": {
